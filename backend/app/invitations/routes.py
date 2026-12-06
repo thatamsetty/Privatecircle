@@ -1,3 +1,5 @@
+import logging
+import re
 from datetime import timedelta
 from secrets import token_urlsafe
 
@@ -16,6 +18,7 @@ from .models import Invitation
 from .tokens import digest_token
 
 router = APIRouter(prefix="/api/invitations", tags=["invitations"])
+logger = logging.getLogger(__name__)
 INVITE_DAYS = 7
 
 
@@ -50,6 +53,14 @@ def invite(data: EmailAddress, sender=Depends(current_user), db=Depends(get_db))
     except httpx.RequestError:
         raise HTTPException(502, "Email delivery could not be confirmed. Check with the recipient before retrying.") from None
     if response.is_client_error:
+        try:
+            payload = response.json()
+        except (ValueError, RecursionError):
+            payload = None
+        code = payload.get("code") if isinstance(payload, dict) else None
+        if not isinstance(code, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", code):
+            code = "unknown"
+        logger.warning("Brevo rejected invitation email: status=%s code=%s", response.status_code, code)
         db.delete(invitation)
         db.commit()
         raise HTTPException(502, "Brevo rejected the email. Check your API key, verified sender, and sending limit.")
