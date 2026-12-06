@@ -1,0 +1,4 @@
+.invite-dialog .dialog-top > span { background: #a487f129; color: var(--lavender); }
+.invite-dialog label { display: grid; gap: 6px; margin: 16px 0; font-size: .86rem; font-weight: 650; }
+.invite-dialog input { padding: 10px 12px; border: 1px solid #3b3d51; border-radius: 11px; background: #131521; }
+.invite-dialog p strong { color: #f4eaff; overflow-wrap: anywhere; }

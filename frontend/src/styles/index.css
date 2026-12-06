@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  font-synthesis: none;
+  color: #f4f2fb;
+  background: #0b0c14;
+  --panel: #151722;
+  --surface: #1b1e2c;
+  --line: #2b2d3d;
+  --muted: #a4a4bb;
+  --quiet: #8587a1;
+  --lavender: #c2b3ff;
+  --accent: #b49aff;
+  --accent-ink: #211637;
+  --green: #84dfba;
+  --rose: #ffa5ba;
+}
+
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #414259 transparent; }
+body { margin: 0; min-width: 300px; min-height: 100dvh; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .49; }
+:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+input, textarea, select { outline: none; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
+::selection { background: #724bbb; color: #fff; }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 720; font-size: 18px; letter-spacing: -.043em; white-space: nowrap; }
+.brand-icon { display: grid; place-items: center; flex: 0 0 auto; width: 37px; height: 37px; border-radius: 12px; color: var(--accent-ink); background: linear-gradient(145deg, #e4d5ff 0%, #ac8df8 72%); box-shadow: inset 0 1px #ffffff9c, 0 4px 16px #9c83ff2e; }
+.brand-circle { color: #d3c3ff; }
+.icon-button { display: inline-grid; place-items: center; flex: 0 0 auto; width: 39px; height: 39px; border-radius: 11px; color: var(--muted); transition: background .16s, color .16s; }
+.icon-button:hover:not(:disabled) { background: #b9a4ff16; color: #f3eaff; }
+.primary-button, .send-button, .secondary-button, .danger-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px; border-radius: 11px; font-size: .88rem; font-weight: 720; transition: background .16s, filter .16s; }
+.primary-button, .send-button { color: var(--accent-ink); background: linear-gradient(128deg, #d9c6ff, #b194fc 90%); box-shadow: inset 0 1px #ffffff70; }
+.primary-button:hover:not(:disabled), .send-button:hover:not(:disabled) { filter: brightness(1.11); }
+.secondary-button { background: var(--surface); border: 1px solid var(--line); }
+.secondary-button:hover:not(:disabled) { background: #272a3b; }
+.danger-button { background: #982f51; color: #fff2f6; }
+.danger-button:hover:not(:disabled) { background: #af395f; }
+.error-text { color: var(--rose); font-size: .84rem; }
+.error-text button { text-decoration: underline; text-underline-offset: 2px; }
+
+.avatar { flex: 0 0 auto; position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: .81rem; font-weight: 750; background: color-mix(in srgb, var(--avatar, #865ccc) 55%, #242036); color: #fff; border: 1px solid #ffffff2e; }
+.avatar-small { width: 36px; height: 36px; font-size: .73rem; }
+.online-dot { position: absolute; bottom: 0; right: 0; width: 11px; height: 11px; background: var(--green); border: 2px solid var(--panel); border-radius: 50%; }
+
+.clear-dialog { width: min(440px, calc(100% - 28px)); padding: 23px; border: 1px solid #414157; border-radius: 19px; background: #1b1d2b; color: #f5f1fd; box-shadow: 0 24px 90px #070710a6; }
+.clear-dialog::backdrop, .lightbox::backdrop { background: #080a13bf; backdrop-filter: blur(5px); }
+.dialog-top, .dialog-actions { display: flex; align-items: center; justify-content: space-between; }
+.dialog-top > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #ad36533b; color: var(--rose); }
+.clear-dialog h2 { font-size: 1.25rem; font-weight: 720; margin: 13px 0 6px; letter-spacing: -.025em; }
+.clear-dialog p { color: var(--muted); font-size: .89rem; line-height: 1.5; }
+.dialog-actions { justify-content: flex-end; gap: 8px; margin-top: 19px; }
+.clear-dialog .error-text { color: var(--rose); }
+
+.session-loading { min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: 18px; padding: 20px; text-align: center; }
+.session-loading .empty-graphic { width: 72px; height: 72px; }
+.session-loading button { margin: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
