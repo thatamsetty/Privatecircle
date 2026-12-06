@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import time
 from collections import defaultdict
 
@@ -16,6 +17,7 @@ from .schemas import IncomingMessage, Typing
 from .store import record_message, set_clear_state
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class Hub:
@@ -113,13 +115,19 @@ async def live_chat(socket: WebSocket):
     # Uvicorn logs the WebSocket request path when accepting or rejecting a connection.
     socket.scope["query_string"] = b""
     claims = read_claims(token)
-    if claims is None or (origin and origin not in settings.origins):
+    if claims is None:
+        logger.warning("ws_rejected_invalid_or_expired_token")
+        await socket.close(code=1008)
+        return
+    if origin and origin not in settings.origins:
+        logger.warning("ws_rejected_disallowed_origin")
         await socket.close(code=1008)
         return
     user_id, expires = claims
     with SessionLocal() as db:
         user = db.get(User, user_id)
     if user is None:
+        logger.warning("ws_rejected_missing_user")
         await socket.close(code=1008)
         return
     hub = socket.app.state.hub

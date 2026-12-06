@@ -1,13 +1,16 @@
 import base64
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from jose import jwt
 from starlette.websockets import WebSocketDisconnect
 
 from app import database, main
+from app.accounts import security
 from app.clock import utc_now
 from app.conversations import realtime
 from app.invitations import delivery
@@ -58,6 +61,34 @@ def test_auth_and_invite(client, monkeypatch):
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/ws?token=invalid"):
             pass
+
+
+def test_websocket_handshake_matches_http_auth(client, monkeypatch, caplog):
+    origin = "https://chat.example.test"
+    monkeypatch.setattr(settings, "frontend_origins", f" http://localhost:5173, {origin} ")
+    user_id, token = signup(client, "Alice")
+    assert client.get("/api/auth/me", headers=headers(token)).status_code == 200
+    with client.websocket_connect(f"/ws?token={token}", headers={"Origin": origin}) as socket:
+        assert socket.receive_json() == {"type": "ready"}
+
+    expired = jwt.encode({
+        "sub": str(user_id),
+        "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+    }, security.jwt_secret, algorithm="HS256")
+    cases = [
+        (token, "https://other.example.test", 200, "ws_rejected_disallowed_origin"),
+        ("invalid", origin, 401, "ws_rejected_invalid_or_expired_token"),
+        (expired, origin, 401, "ws_rejected_invalid_or_expired_token"),
+        (security.make_token(user_id + 1), origin, 401, "ws_rejected_missing_user"),
+    ]
+    for candidate, candidate_origin, http_status, reason in cases:
+        assert client.get("/api/auth/me", headers=headers(candidate)).status_code == http_status
+        caplog.clear()
+        with pytest.raises(WebSocketDisconnect) as rejected:
+            with client.websocket_connect(f"/ws?token={candidate}", headers={"Origin": candidate_origin}):
+                pytest.fail("WebSocket handshake unexpectedly succeeded")
+        assert rejected.value.code == 1008
+        assert [record.getMessage() for record in caplog.records if record.name == realtime.__name__] == [reason]
 
 
 def test_live_history_presence_and_clear_isolation(client):

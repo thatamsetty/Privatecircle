@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { socketUrl } from '../../shared/api'
+import { api, socketUrl } from '../../shared/api'
 
 export function useWebSocket(token, onEvent) {
   const callback = useRef(onEvent)
@@ -8,14 +8,37 @@ export function useWebSocket(token, onEvent) {
   const queue = useRef(new Map())
   const [online, setOnline] = useState(false)
   useEffect(() => {
-    let stopped = false
+    const sessionCheck = new AbortController()
+    const { signal } = sessionCheck
+    let checking = false
     let delay = 400
     let timer
+    function stop() {
+      sessionCheck.abort()
+      clearTimeout(timer)
+      connection.current?.close()
+      connection.current = null
+    }
+    async function checkSession() {
+      if (checking) return
+      checking = true
+      try {
+        await api('/auth/me', { token, signal })
+      } catch (error) {
+        if (!signal.aborted && error.status === 401) {
+          stop()
+          setOnline(false)
+          callback.current({ type: 'session-expired' })
+        }
+      } finally {
+        checking = false
+      }
+    }
     function open() {
       const socket = new WebSocket(socketUrl(token))
       connection.current = socket
       socket.onmessage = ({ data }) => {
-        if (stopped) return
+        if (signal.aborted) return
         const event = JSON.parse(data)
         if (event.type === 'ready') {
           delay = 400
@@ -27,21 +50,17 @@ export function useWebSocket(token, onEvent) {
         callback.current(event)
       }
       socket.onclose = () => {
-        if (stopped) return
+        if (signal.aborted) return
         connection.current = null
         setOnline(false)
         callback.current({ type: 'offline' })
         timer = setTimeout(open, delay)
         delay = Math.min(delay * 2, 8000)
+        checkSession()
       }
     }
     open()
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-      connection.current?.close()
-      connection.current = null
-    }
+    return stop
   }, [token])
   const send = useCallback(event => {
     if (event.type === 'message') queue.current.set(event.client_id, event)

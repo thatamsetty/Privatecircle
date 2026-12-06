@@ -7,7 +7,7 @@ import Sidebar from './components/Sidebar'
 import { useWorkspace } from './useWorkspace'
 
 export default function Workspace({ user, token, signOut }) {
-  const chat = useWorkspace({ userId: user.id, token })
+  const chat = useWorkspace({ userId: user.id, token, signOut })
   const [inviting, setInviting] = useState(false)
   const openInvite = () => setInviting(true)
 

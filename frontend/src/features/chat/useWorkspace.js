@@ -12,7 +12,7 @@ function sortPeers(items) {
     a.display_name.localeCompare(b.display_name))
 }
 
-export function useWorkspace({ userId, token }) {
+export function useWorkspace({ userId, token, signOut }) {
   const [peers, setPeers] = useState([])
   const [loadingPeers, setLoadingPeers] = useState(true)
   const [selected, select] = useState(null)
@@ -82,6 +82,8 @@ export function useWorkspace({ userId, token }) {
       if (!peers.some(item => item.id === id)) loadPeers()
     } else if (event.type === 'typing') {
       setTyping(old => ({ ...old, [event.user_id]: event.is_typing }))
+    } else if (event.type === 'session-expired') {
+      signOut()
     } else if (event.type === 'offline') {
       setTyping({})
     } else if (event.type === 'cleared') {
